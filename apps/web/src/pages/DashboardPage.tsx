@@ -16,7 +16,7 @@ import {
   YAxis,
 } from "recharts";
 import { api, money, ACCOUNT_TYPE_LABEL } from "../api";
-import { Button, Empty } from "../ui";
+import { Button, Card, Empty } from "../ui";
 
 interface Amount {
   currency: string;
@@ -50,15 +50,15 @@ function rub(list: Amount[]): string {
 
 export function DashboardPage() {
   const query = useQuery({ queryKey: ["dashboard"], queryFn: () => api<Dashboard>("/api/v1/dashboard") });
-  if (query.isLoading) return <div className="card h-40 animate-pulse" />;
+  if (query.isLoading) return <Card className="h-40 animate-pulse" />;
   if (query.isError || !query.data) return <Empty title="Обзор недоступен" text="Не удалось загрузить сводку." />;
   const data = query.data;
   const empty = data.capitalByCurrency.length === 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-2xl font-semibold">Обзор</h1>
           <p className="muted text-sm">Фактический капитал считается только по подтверждённым проводкам.</p>
         </div>
@@ -79,7 +79,7 @@ export function DashboardPage() {
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Metric label="Общий капитал" value={money(rub(data.capitalByCurrency))} />
+        <Metric label="Общий капитал" value={money(rub(data.capitalByCurrency))} testId="total-capital" />
         <Metric label="Изменение за месяц" value={money(rub(data.capitalChangeByCurrency))} />
         <Metric label="Фактический доход за месяц" value={money(rub(data.incomeThisMonthByCurrency))} />
         <Metric label="Прогноз среднего дохода в месяц" value={money(data.forecastMonthlyIncomeMinor)} hint="Не смешивается с фактическими выплатами" />
@@ -137,7 +137,7 @@ export function DashboardPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="card p-5">
+        <Card className="p-5">
           <h2 className="font-semibold">Ближайшие события</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {data.upcomingEvents.length === 0 ? <li className="muted">Нет ближайших событий</li> : null}
@@ -148,8 +148,8 @@ export function DashboardPage() {
               </li>
             ))}
           </ul>
-        </section>
-        <section className="card p-5">
+        </Card>
+        <Card className="p-5">
           <h2 className="font-semibold">Нужна сверка</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {data.needsReconciliation.length === 0 ? <li className="muted">Все счета сверены недавно</li> : null}
@@ -162,8 +162,8 @@ export function DashboardPage() {
               </li>
             ))}
           </ul>
-        </section>
-        <section className="card p-5 lg:col-span-2">
+        </Card>
+        <Card className="p-5 lg:col-span-2">
           <h2 className="font-semibold">Страховые лимиты</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {data.insuranceWarnings.length === 0 ? <li className="muted">Превышений нет</li> : null}
@@ -173,7 +173,7 @@ export function DashboardPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       </div>
     </div>
   );
@@ -185,22 +185,22 @@ function compactRub(value: number): string {
   return String(Math.round(value));
 }
 
-function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Metric({ label, value, hint, testId }: { label: string; value: string; hint?: string; testId?: string }) {
   return (
-    <div className="card p-4">
+    <Card className="p-4">
       <div className="muted text-sm">{label}</div>
-      <div className="money mt-2 text-2xl font-semibold">{value}</div>
+      <div className="money mt-2 text-2xl font-semibold" data-testid={testId}>{value}</div>
       {hint ? <div className="muted mt-1 text-xs">{hint}</div> : null}
-    </div>
+    </Card>
   );
 }
 
 function ChartCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="card p-4">
+    <Card className="p-4">
       <h2 className="mb-3 font-semibold">{title}</h2>
       {children}
-    </section>
+    </Card>
   );
 }
 

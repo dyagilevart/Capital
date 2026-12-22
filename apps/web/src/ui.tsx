@@ -1,61 +1,80 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
-export function Button({
-  children,
-  variant = "primary",
-  className = "",
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" }) {
-  const styles =
-    variant === "primary"
-      ? "bg-[var(--accent)] text-white dark:text-slate-950"
-      : variant === "danger"
-        ? "bg-[var(--danger)] text-white"
-        : "bg-transparent border border-[var(--line)]";
-  return (
-    <button
-      className={`inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium disabled:opacity-50 ${styles} ${className}`}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-}
+export { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea };
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId();
+  const control = isValidElement(children)
+    ? cloneElement(children as ReactElement<{ id?: string }>, { id })
+    : children;
   return (
-    <label className="block space-y-1.5 text-sm">
-      <span className="muted">{label}</span>
-      {children}
-    </label>
+    <div className="block space-y-1.5 text-sm">
+      <Label htmlFor={id}>{label}</Label>
+      {control}
+    </div>
   );
-}
-
-const control =
-  "w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[var(--text)] outline-none focus:border-[var(--accent)]";
-
-export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={`${control} ${className}`} {...props} />;
-}
-
-export function Select({ className = "", ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={`${control} ${className}`} {...props} />;
-}
-
-export function Textarea({ className = "", ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={`${control} ${className}`} rows={3} {...props} />;
 }
 
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null;
-  return <p className="text-sm text-[var(--danger)]">{error instanceof Error ? error.message : "Ошибка"}</p>;
+  return <p className="text-sm text-destructive">{error instanceof Error ? error.message : "Ошибка"}</p>;
 }
 
 export function Empty({ title, text }: { title: string; text: string }) {
   return (
-    <div className="card p-8 text-center">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <p className="muted mt-2">{text}</p>
-    </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-muted-foreground">{text}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+const EMPTY = "__empty__";
+
+export function Choice({
+  value,
+  onValueChange,
+  placeholder,
+  options,
+  allowEmpty,
+  emptyLabel,
+  testId,
+}: {
+  value: string;
+  onValueChange: (value: string) => void;
+  placeholder?: string;
+  options: { value: string; label: string }[];
+  allowEmpty?: boolean;
+  emptyLabel?: string;
+  testId?: string;
+}) {
+  const current = value || (allowEmpty ? EMPTY : undefined);
+  return (
+    <Select
+      value={current}
+      onValueChange={(next) => onValueChange(next === EMPTY ? "" : next)}
+    >
+      <SelectTrigger data-testid={testId}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {allowEmpty ? <SelectItem value={EMPTY}>{emptyLabel ?? "Не выбрано"}</SelectItem> : null}
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

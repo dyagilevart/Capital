@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
-import { Button, ErrorText, Field, Input } from "../ui";
+import { Button, Card, Choice, ErrorText, Field, Input } from "../ui";
 
 export function SettingsPage() {
   const client = useQueryClient();
@@ -32,7 +32,7 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Настройки</h1>
-      <section className="card space-y-3 p-4">
+      <Card className="space-y-3 p-4">
         <h2 className="font-semibold">Участники семьи</h2>
         <ul className="space-y-1 text-sm">
           {members.data?.map((member) => (
@@ -60,9 +60,9 @@ export function SettingsPage() {
           </div>
         </form>
         <ErrorText error={addMember.error} />
-      </section>
+      </Card>
 
-      <section className="card space-y-3 p-4">
+      <Card className="space-y-3 p-4">
         <h2 className="font-semibold">Наличные без банка</h2>
         <form
           className="grid gap-3 sm:grid-cols-3"
@@ -85,19 +85,14 @@ export function SettingsPage() {
             <Input value={cashName} onChange={(e) => setCashName(e.target.value)} />
           </Field>
           <Field label="Владелец">
-            <select
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5"
+            <Choice
               value={cashOwner}
-              onChange={(e) => setCashOwner(e.target.value)}
-              required
-            >
-              <option value="">Выберите</option>
-              {members.data?.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setCashOwner}
+              placeholder="Выберите"
+              allowEmpty
+              emptyLabel="Выберите"
+              options={(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))}
+            />
           </Field>
           <div className="flex items-end">
             <Button type="submit">Создать</Button>
@@ -110,9 +105,9 @@ export function SettingsPage() {
               <li key={account.id}>{account.name}</li>
             ))}
         </ul>
-      </section>
+      </Card>
 
-      <section className="card space-y-3 p-4">
+      <Card className="space-y-3 p-4">
         <h2 className="font-semibold">Резервная копия JSON</h2>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -175,7 +170,7 @@ export function SettingsPage() {
         </div>
         {preview ? <pre className="overflow-auto text-xs">{preview}</pre> : null}
         {message ? <p className="text-sm">{message}</p> : null}
-      </section>
+      </Card>
 
       <Button
         type="button"

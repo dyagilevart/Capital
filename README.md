@@ -38,7 +38,11 @@ ENABLE_DEMO_SEED=true pnpm seed:demo
 pnpm test
 pnpm typecheck
 pnpm lint
+pnpm --filter @family-capital/web exec playwright install chromium
+pnpm test:e2e
 ```
+
+Playwright поднимает отдельную базу `family_capital_e2e` на локальном PostgreSQL.
 
 ## Docker Compose
 

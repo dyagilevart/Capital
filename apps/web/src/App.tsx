@@ -12,6 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { api, setCsrf } from "./api";
+import { Button } from "./ui";
 import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { BanksPage } from "./pages/BanksPage";
@@ -115,10 +116,11 @@ export function App() {
 function ThemeToggle() {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="icon"
       aria-label="Переключить тему"
-      className="rounded-xl border border-[var(--line)] p-2"
       onClick={() => {
         const next = !document.documentElement.classList.contains("dark");
         document.documentElement.classList.toggle("dark", next);
@@ -127,6 +129,6 @@ function ThemeToggle() {
       }}
     >
       {dark ? <Sun size={18} /> : <Moon size={18} />}
-    </button>
+    </Button>
   );
 }

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseMajorInput } from "@family-capital/shared";
 import { api, money, newKey, OP_LABEL, STATUS_LABEL } from "../api";
-import { Button, ErrorText, Field, Input, Select, Textarea } from "../ui";
+import { Button, Card, Choice, ErrorText, Field, Input, Textarea } from "../ui";
 
 interface Account {
   id: string;
@@ -127,50 +127,60 @@ export function OperationsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Операции</h1>
+      <Card>
       <form
-        className="card grid gap-3 p-4 sm:grid-cols-2"
+        className="grid gap-3 p-4 sm:grid-cols-2"
         onSubmit={(event) => {
           event.preventDefault();
           create.mutate();
         }}
       >
         <Field label="Тип">
-          <Select value={type} onChange={(e) => setType(e.target.value)}>
-            {Object.entries(OP_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
+          <Choice
+            testId="operation-type"
+            value={type}
+            onValueChange={setType}
+            options={Object.entries(OP_LABEL).map(([value, label]) => ({ value, label }))}
+          />
         </Field>
         <Field label="Статус">
-          <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="CONFIRMED">Подтверждена</option>
-            <option value="PLANNED">План, остаток не меняет</option>
-          </Select>
+          <Choice
+            value={status}
+            onValueChange={setStatus}
+            options={[
+              { value: "CONFIRMED", label: "Подтверждена" },
+              { value: "PLANNED", label: "План, остаток не меняет" },
+            ]}
+          />
         </Field>
         <Field label="Счёт списания">
-          <Select value={sourceAccountId} onChange={(e) => setSource(e.target.value)}>
-            <option value="">Не нужен</option>
-            {openAccounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name} · {money(account.balanceMinor)}
-              </option>
-            ))}
-          </Select>
+          <Choice
+            testId="source-account"
+            value={sourceAccountId}
+            onValueChange={setSource}
+            allowEmpty
+            emptyLabel="Не нужен"
+            options={openAccounts.map((account) => ({
+              value: account.id,
+              label: `${account.name} · ${money(account.balanceMinor)}`,
+            }))}
+          />
         </Field>
         <Field label="Счёт зачисления">
-          <Select value={destinationAccountId} onChange={(e) => setDest(e.target.value)}>
-            <option value="">Не нужен</option>
-            {openAccounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name} · {money(account.balanceMinor)}
-              </option>
-            ))}
-          </Select>
+          <Choice
+            testId="destination-account"
+            value={destinationAccountId}
+            onValueChange={setDest}
+            allowEmpty
+            emptyLabel="Не нужен"
+            options={openAccounts.map((account) => ({
+              value: account.id,
+              label: `${account.name} · ${money(account.balanceMinor)}`,
+            }))}
+          />
         </Field>
         <Field label="Сумма, ₽">
-          <Input value={amount} onChange={(e) => setAmount(e.target.value)} required placeholder="1000000,00" />
+          <Input data-testid="operation-amount" value={amount} onChange={(e) => setAmount(e.target.value)} required placeholder="1000000,00" />
         </Field>
         <Field label="Дата">
           <Input type="date" value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} required />
@@ -188,23 +198,27 @@ export function OperationsPage() {
           </Button>
         </div>
       </form>
+      </Card>
 
-      <section className="card space-y-3 p-4">
+      <Card className="space-y-3 p-4">
         <h2 className="font-semibold">Сверка остатка</h2>
         <p className="muted text-sm">Введите фактический остаток из банковского приложения. Расхождение не записывается молча.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Счёт">
-            <Select value={reconAccount} onChange={(e) => setReconAccount(e.target.value)}>
-              <option value="">Выберите счёт</option>
-              {openAccounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name} · расчёт {money(account.balanceMinor)}
-                </option>
-              ))}
-            </Select>
+            <Choice
+              testId="recon-account"
+              value={reconAccount}
+              onValueChange={setReconAccount}
+              allowEmpty
+              emptyLabel="Выберите счёт"
+              options={openAccounts.map((account) => ({
+                value: account.id,
+                label: `${account.name} · расчёт ${money(account.balanceMinor)}`,
+              }))}
+            />
           </Field>
           <Field label="Фактический остаток, ₽">
-            <Input value={actual} onChange={(e) => setActual(e.target.value)} />
+            <Input data-testid="recon-actual" value={actual} onChange={(e) => setActual(e.target.value)} />
           </Field>
         </div>
         {discrepancy ? (
@@ -213,7 +227,7 @@ export function OperationsPage() {
             <p>Фактический остаток: {money(discrepancy.actualMinor)}</p>
             <p>Расхождение: {money(discrepancy.discrepancyMinor)}</p>
             <Field label="Причина">
-              <Textarea value={reason} onChange={(e) => setReason(e.target.value)} />
+              <Textarea data-testid="recon-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
             </Field>
             <Button
               type="button"
@@ -241,12 +255,12 @@ export function OperationsPage() {
             ))}
           </ul>
         </div>
-      </section>
+      </Card>
 
       <section className="space-y-2">
         <h2 className="font-semibold">Журнал</h2>
         {operations.data?.map((operation) => (
-          <div key={operation.id} className="card flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <Card key={operation.id} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="font-medium">{OP_LABEL[operation.type] ?? operation.type}</div>
               <div className="muted text-sm">
@@ -287,7 +301,7 @@ export function OperationsPage() {
                 </Button>
               ) : null}
             </div>
-          </div>
+          </Card>
         ))}
       </section>
     </div>

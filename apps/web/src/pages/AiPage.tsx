@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
-import { Button } from "../ui";
+import { Button, Card } from "../ui";
 
 export function AiPage() {
   const context = useQuery({ queryKey: ["ai"], queryFn: () => api<Record<string, unknown>>("/api/v1/ai-context") });
@@ -46,7 +46,9 @@ export function AiPage() {
         </Button>
       </div>
       {copied ? <p className="text-sm">Контекст скопирован.</p> : null}
-      <pre className="card overflow-auto p-4 text-xs">{JSON.stringify(context.data ?? {}, null, 2)}</pre>
+      <Card className="overflow-auto p-4">
+        <pre className="text-xs">{JSON.stringify(context.data ?? {}, null, 2)}</pre>
+      </Card>
     </div>
   );
 }

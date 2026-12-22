@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, money } from "../api";
-import { Button, Empty, ErrorText, Field, Input } from "../ui";
+import { Button, Card, Empty, ErrorText, Field, Input } from "../ui";
 
 interface BankRow {
   id: string;
@@ -53,8 +53,9 @@ export function BanksPage() {
         </Button>
       </div>
       {open ? (
+        <Card>
         <form
-          className="card grid gap-3 p-4 sm:grid-cols-2"
+          className="grid gap-3 p-4 sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault();
             create.mutate();
@@ -74,11 +75,13 @@ export function BanksPage() {
           </div>
           <ErrorText error={create.error} />
         </form>
+        </Card>
       ) : null}
       {banks.data?.length === 0 ? <Empty title="Банков пока нет" text="Добавьте банк. Он останется в реестре даже без счетов." /> : null}
       <div className="grid gap-3">
         {banks.data?.map((bank) => (
-          <Link key={bank.id} to={`/banks/${bank.id}`} className="card block p-4">
+          <Link key={bank.id} to={`/banks/${bank.id}`} className="block">
+            <Card className="p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="h-10 w-10 rounded-2xl" style={{ background: bank.brandColor }} />
@@ -99,6 +102,7 @@ export function BanksPage() {
               <span>Юрлицо {bank.legalEntityId}</span>
               <span>Сверка {bank.lastReconciliationAt ? bank.lastReconciliationAt.slice(0, 10) : "нет данных"}</span>
             </div>
+            </Card>
           </Link>
         ))}
       </div>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
-import { Button, Field, Input } from "../ui";
+import { Button, Card, Field, Input } from "../ui";
 
 type View = "week" | "month" | "quarter" | "year";
 
@@ -54,7 +54,7 @@ export function CalendarPage() {
       <h1 className="text-2xl font-semibold">Календарь</h1>
       <div className="flex flex-wrap gap-2">
         {(["week", "month", "quarter", "year"] as View[]).map((item) => (
-          <Button key={item} type="button" variant={view === item ? "primary" : "ghost"} onClick={() => setView(item)}>
+          <Button key={item} type="button" variant={view === item ? "default" : "ghost"} onClick={() => setView(item)}>
             {item === "week" ? "Неделя" : item === "month" ? "Месяц" : item === "quarter" ? "Квартал" : "Год"}
           </Button>
         ))}
@@ -63,7 +63,7 @@ export function CalendarPage() {
       <p className="muted text-sm">
         {bounds.from} — {bounds.to}
       </p>
-      <section className="card p-4">
+      <Card className="p-4">
         <h2 className="font-semibold">Хронология</h2>
         <ul className="mt-3 space-y-2">
           {events.data?.length === 0 ? <li className="muted">В этом периоде событий нет</li> : null}
@@ -74,9 +74,10 @@ export function CalendarPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </Card>
+      <Card>
       <form
-        className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-end"
+        className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end"
         onSubmit={async (event) => {
           event.preventDefault();
           await api("/api/v1/events", {
@@ -92,6 +93,7 @@ export function CalendarPage() {
         </Field>
         <Button type="submit">Добавить</Button>
       </form>
+      </Card>
     </div>
   );
 }

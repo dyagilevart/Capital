@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ACCOUNT_TYPE_LABEL, STATUS_LABEL, api, money } from "../api";
-import { Button, ErrorText, Field, Input, Select } from "../ui";
+import { Button, Card, Choice, ErrorText, Field, Input } from "../ui";
 
 interface Account {
   id: string;
@@ -92,37 +92,34 @@ export function BankDetailPage() {
         </Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-4">
-        <Select value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
-          <option value="">Все владельцы</option>
-          {members.data?.map((member) => (
-            <option key={member.id} value={member.id}>
-              {member.name}
-            </option>
-          ))}
-        </Select>
-        <Select value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">Все типы</option>
-          {Object.entries(ACCOUNT_TYPE_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
-        <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">Все статусы</option>
-          {Object.entries(STATUS_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
+        <Choice
+          value={ownerId}
+          onValueChange={setOwnerId}
+          allowEmpty
+          emptyLabel="Все владельцы"
+          options={(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))}
+        />
+        <Choice
+          value={type}
+          onValueChange={setType}
+          allowEmpty
+          emptyLabel="Все типы"
+          options={Object.entries(ACCOUNT_TYPE_LABEL).map(([value, label]) => ({ value, label }))}
+        />
+        <Choice
+          value={status}
+          onValueChange={setStatus}
+          allowEmpty
+          emptyLabel="Все статусы"
+          options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))}
+        />
         <Input placeholder="Валюта" value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} />
         <Input type="date" value={maturity} onChange={(e) => setMaturity(e.target.value)} aria-label="Срок окончания" />
       </div>
       <ErrorText error={actionError} />
       <div className="grid gap-3">
         {accounts.map((account) => (
-          <div key={account.id} className="card flex items-center justify-between gap-3 p-4">
+          <Card key={account.id} className="flex items-center justify-between gap-3 p-4">
             <div>
               <div className="font-medium">{account.name}</div>
               <div className="muted text-sm">
@@ -153,11 +150,12 @@ export function BankDetailPage() {
                 </Button>
               ) : null}
             </div>
-          </div>
+          </Card>
         ))}
       </div>
+      <Card>
       <form
-        className="card grid gap-3 p-4 sm:grid-cols-2"
+        className="grid gap-3 p-4 sm:grid-cols-2"
         onSubmit={(event) => {
           event.preventDefault();
           createAccount.mutate();
@@ -168,23 +166,21 @@ export function BankDetailPage() {
           <Input value={name} onChange={(e) => setName(e.target.value)} required />
         </Field>
         <Field label="Владелец">
-          <Select value={newOwner} onChange={(e) => setNewOwner(e.target.value)} required>
-            <option value="">Выберите</option>
-            {members.data?.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name}
-              </option>
-            ))}
-          </Select>
+          <Choice
+            value={newOwner}
+            onValueChange={setNewOwner}
+            placeholder="Выберите"
+            allowEmpty
+            emptyLabel="Выберите"
+            options={(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))}
+          />
         </Field>
         <Field label="Тип">
-          <Select value={accountType} onChange={(e) => setAccountType(e.target.value)}>
-            {Object.entries(ACCOUNT_TYPE_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
+          <Choice
+            value={accountType}
+            onValueChange={setAccountType}
+            options={Object.entries(ACCOUNT_TYPE_LABEL).map(([value, label]) => ({ value, label }))}
+          />
         </Field>
         <Field label="Ставка, %">
           <Input value={rate} onChange={(e) => setRate(e.target.value)} />
@@ -201,6 +197,7 @@ export function BankDetailPage() {
         ) : null}
         <p className="muted text-xs sm:col-span-2">Начальный остаток вносится операцией в журнале, поле баланса отдельно не редактируется.</p>
       </form>
+      </Card>
     </div>
   );
 }
