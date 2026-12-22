@@ -40,7 +40,7 @@ umbrel/           манифест Umbrel App Store
 
 ### Пользователь и сессии
 
-- `User` — логин и хеш пароля (Argon2id).
+- `User` — локальная учётная запись, связанная с субъектом Authentik (`authentikSubject`).
 - `Session` — серверная сессия, токен хранится только как хеш.
 - `ApiToken` — токены с правом `read` или `write` для будущих клиентов (MCP).
 - `AuditLog` — критические действия.
@@ -148,7 +148,7 @@ balance(account) = SUM(posting.amountMinor)
 
 ## 8. Безопасность
 
-- Argon2id для паролей.
+- Вход только через Authentik (Authorization Code + PKCE). Локальный пароль не принимается.
 - Сессия в `HttpOnly` cookie, `SameSite=Lax`, `Secure` при HTTPS.
 - CSRF: для cookie-сессии изменяющие запросы требуют заголовок `X-CSRF-Token`, совпадающий с токеном сессии. Bearer-токены CSRF не используют.
 - Серверная валидация Zod на каждом входе.

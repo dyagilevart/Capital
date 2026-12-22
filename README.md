@@ -24,7 +24,29 @@ pnpm dev
 API: http://localhost:3001  
 Документация API: http://localhost:3001/api/docs
 
-При первом открытии создайте пароль администратора. Демо-данные не загружаются сами.
+Вход только через Authentik. Локальный пароль и первичная настройка пароля отключены. Демо-данные не загружаются сами.
+
+## Authentik
+
+Страница `https://auth.dyagilev.moscow/if/user/#/library` — библиотека пользователя Authentik, не OIDC endpoint.
+
+С этого хоста подтверждены:
+- authorization: `https://auth.dyagilev.moscow/application/o/authorize/`
+- token: `https://auth.dyagilev.moscow/application/o/token/`
+- userinfo: `https://auth.dyagilev.moscow/application/o/userinfo/`
+
+Issuer зависит от slug приложения: `https://auth.dyagilev.moscow/application/o/<slug>/`. Discovery: `https://auth.dyagilev.moscow/application/o/<slug>/.well-known/openid-configuration`.
+
+В Authentik создайте OAuth2/OpenID Provider и приложение, затем задайте в `.env`:
+- `AUTHENTIK_ISSUER`
+- `AUTHENTIK_CLIENT_ID`
+- `AUTHENTIK_CLIENT_SECRET`
+- `AUTHENTIK_REDIRECT_URI` — тот же URI, что зарегистрирован в Authentik
+
+Для `pnpm dev` redirect URI: `http://localhost:5173/api/v1/auth/callback`.
+Для Docker Compose: `http://localhost:8080/api/v1/auth/callback`.
+
+Секрет клиента храните только в окружении, не в репозитории.
 
 Синтетические демо-данные:
 

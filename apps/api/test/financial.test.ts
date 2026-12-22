@@ -9,6 +9,13 @@ process.env.SESSION_SECRET = "test-session-secret-value-32chars";
 process.env.WEB_ORIGIN = "http://localhost:5173";
 process.env.UPLOAD_DIR = "./data/test-uploads";
 
+const { startMockOidc } = await import("./mock-oidc.js");
+const mockOidc = await startMockOidc();
+process.env.AUTHENTIK_ISSUER = mockOidc.issuer;
+process.env.AUTHENTIK_CLIENT_ID = mockOidc.clientId;
+process.env.AUTHENTIK_CLIENT_SECRET = mockOidc.clientSecret;
+process.env.AUTHENTIK_REDIRECT_URI = "http://localhost:5173/api/v1/auth/callback";
+
 const { buildApp } = await import("../src/app.js");
 const { prisma } = await import("../src/db.js");
 const { accountBalanceMinor, balancesByAccount } = await import("../src/balances.js");
@@ -49,15 +56,24 @@ async function api(method: string, url: string, body?: unknown) {
   return { status: response.statusCode, json, headers: response.headers };
 }
 
+function cookieHeader(raw: string | string[] | undefined): string {
+  const values = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  return values.map((item) => item.split(";")[0]).join("; ");
+}
+
 async function setupAuth() {
-  const setup = await app.inject({
-    method: "POST",
-    url: "/api/v1/auth/setup",
-    payload: { username: "admin", password: "correct-horse" },
+  const start = await app.inject({ method: "GET", url: "/api/v1/auth/login" });
+  const oidcCookie = cookieHeader(start.headers["set-cookie"]);
+  const authorize = await fetch(String(start.headers.location), { redirect: "manual" });
+  const callback = new URL(String(authorize.headers.get("location")));
+  const finished = await app.inject({
+    method: "GET",
+    url: `${callback.pathname}${callback.search}`,
+    headers: { cookie: oidcCookie },
   });
-  const raw = setup.headers["set-cookie"];
-  cookie = Array.isArray(raw) ? raw[0]!.split(";")[0]! : String(raw).split(";")[0]!;
-  csrf = setup.json().csrfToken as string;
+  cookie = cookieHeader(finished.headers["set-cookie"]);
+  const status = await app.inject({ method: "GET", url: "/api/v1/auth/status", headers: { cookie } });
+  csrf = status.json().csrfToken as string;
 }
 
 async function seedBase() {
@@ -123,6 +139,7 @@ beforeEach(async () => {
 afterAll(async () => {
   await app.close();
   await prisma.$disconnect();
+  await mockOidc.close();
 });
 
 describe("financial journal", () => {

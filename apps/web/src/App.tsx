@@ -32,9 +32,10 @@ const NAV = [
 ];
 
 interface AuthStatus {
-  setupRequired: boolean;
   authenticated: boolean;
   csrfToken: string | null;
+  oidcConfigured: boolean;
+  loginPath: string;
 }
 
 export function App() {
@@ -55,7 +56,7 @@ export function App() {
     return <div className="p-8">Не удалось связаться с сервером.</div>;
   }
   if (!auth.data?.authenticated) {
-    return <LoginPage setupRequired={Boolean(auth.data?.setupRequired)} />;
+    return <LoginPage oidcConfigured={Boolean(auth.data?.oidcConfigured)} />;
   }
 
   return (

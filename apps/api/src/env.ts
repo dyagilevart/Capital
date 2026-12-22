@@ -44,4 +44,10 @@ export const env = {
   cookieSecure: process.env.COOKIE_SECURE === "true",
   sessionTtlHours: Number(process.env.SESSION_TTL_HOURS ?? "168"),
   staleDays: Number(process.env.RECONCILIATION_STALE_DAYS ?? "14"),
+  authentikIssuer: process.env.AUTHENTIK_ISSUER ?? "",
+  authentikClientId: process.env.AUTHENTIK_CLIENT_ID ?? "",
+  authentikClientSecret: process.env.AUTHENTIK_CLIENT_SECRET ?? "",
+  authentikRedirectUri:
+    process.env.AUTHENTIK_REDIRECT_URI ??
+    `${process.env.WEB_ORIGIN ?? "http://localhost:5173"}/api/v1/auth/callback`,
 };

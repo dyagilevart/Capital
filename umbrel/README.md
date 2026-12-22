@@ -5,7 +5,13 @@
 1. Соберите образы API и веб из корня репозитория или укажите registry.
 2. Скопируйте каталог `umbrel/family-capital` в репозиторий приложений.
 3. Задайте `SESSION_SECRET` и пароль PostgreSQL в `docker-compose.yml` приложения.
-4. Откройте Family Capital в Umbrel и создайте пароль администратора при первом входе.
+4. В Authentik создайте OAuth2/OpenID Provider и приложение. Страница `https://auth.dyagilev.moscow/if/user/#/library` — библиотека пользователя, а не OIDC issuer.
+5. Задайте переменные приложения, без записи секрета в git:
+   - `APP_FAMILY_CAPITAL_AUTHENTIK_ISSUER` — issuer провайдера, вида `https://auth.dyagilev.moscow/application/o/<slug>/`
+   - `APP_FAMILY_CAPITAL_AUTHENTIK_CLIENT_ID`
+   - `APP_FAMILY_CAPITAL_AUTHENTIK_CLIENT_SECRET`
+   - `APP_FAMILY_CAPITAL_AUTHENTIK_REDIRECT_URI` — точный redirect URI, зарегистрированный в Authentik, например `http://umbrel.local:8080/api/v1/auth/callback`
+6. Откройте Family Capital и войдите через Authentik. Локальный пароль приложения не используется.
 
 Данные хранятся в `${APP_DATA_DIR}/data`. Обновление приложения не должно удалять этот каталог.
 

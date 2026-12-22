@@ -1,65 +1,44 @@
-import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { api, setCsrf } from "../api";
-import { Button, Card, ErrorText, Field, Input } from "../ui";
+import { Button, Card } from "../ui";
 
-export function LoginPage({ setupRequired }: { setupRequired: boolean }) {
-  const client = useQueryClient();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<unknown>(null);
-  const [pending, setPending] = useState(false);
+const ERRORS: Record<string, string> = {
+  "not-configured": "Вход через Authentik ещё не настроен. Нужны issuer, client id, client secret и redirect URI.",
+  state: "Сессия входа устарела. Начните вход снова.",
+  token: "Authentik не вернул данные пользователя.",
+  callback: "Не удалось завершить вход через Authentik.",
+};
+
+export function LoginPage({ oidcConfigured }: { oidcConfigured: boolean }) {
+  const errorCode = new URLSearchParams(window.location.search).get("authError");
+  const error = errorCode ? (ERRORS[errorCode] ?? "Не удалось войти.") : null;
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <Card className="w-full max-w-md">
-        <form
-          className="space-y-4 p-6"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            setPending(true);
-            setError(null);
-            try {
-              const result = await api<{ csrfToken: string }>(
-                setupRequired ? "/api/v1/auth/setup" : "/api/v1/auth/login",
-                { method: "POST", body: JSON.stringify({ username, password }) },
-              );
-              setCsrf(result.csrfToken);
-              await client.invalidateQueries({ queryKey: ["auth"] });
-            } catch (err) {
-              setError(err);
-            } finally {
-              setPending(false);
-            }
-          }}
-        >
+        <div className="space-y-4 p-6">
           <div>
             <div className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Family Capital</div>
-            <h1 className="mt-2 text-2xl font-semibold">{setupRequired ? "Первичная настройка" : "Вход"}</h1>
+            <h1 className="mt-2 text-2xl font-semibold">Вход</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              {setupRequired
-                ? "Создайте пароль администратора. Минимум 10 символов."
-                : "Войдите, чтобы открыть учёт семейного капитала."}
+              Вход только через Authentik. Пароль приложения больше не используется.
             </p>
           </div>
-          <Field label="Имя пользователя">
-            <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
-          </Field>
-          <Field label="Пароль">
-            <Input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={setupRequired ? "new-password" : "current-password"}
-              required
-              minLength={setupRequired ? 10 : 1}
-            />
-          </Field>
-          <ErrorText error={error} />
-          <Button type="submit" disabled={pending} className="w-full">
-            {setupRequired ? "Создать доступ" : "Войти"}
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {!oidcConfigured ? (
+            <p className="text-sm text-muted-foreground">
+              Оператор должен задать AUTHENTIK_ISSUER, AUTHENTIK_CLIENT_ID, AUTHENTIK_CLIENT_SECRET и AUTHENTIK_REDIRECT_URI.
+            </p>
+          ) : null}
+          <Button
+            type="button"
+            className="w-full"
+            disabled={!oidcConfigured}
+            onClick={() => {
+              window.location.href = "/api/v1/auth/login";
+            }}
+          >
+            Войти через Authentik
           </Button>
-        </form>
+        </div>
       </Card>
     </div>
   );

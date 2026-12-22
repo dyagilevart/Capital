@@ -16,6 +16,17 @@ export default defineConfig({
   },
   webServer: [
     {
+      command: "pnpm --filter @family-capital/api exec tsx ../web/e2e/mock-oidc.ts",
+      url: "http://127.0.0.1:9020/.well-known/openid-configuration",
+      reuseExistingServer: false,
+      timeout: 30_000,
+      cwd: "../..",
+      env: {
+        ...process.env,
+        MOCK_OIDC_PORT: "9020",
+      },
+    },
+    {
       command: "bash apps/web/e2e/prepare-db.sh && pnpm --filter @family-capital/api exec tsx src/index.ts",
       url: `http://127.0.0.1:${apiPort}/api/health`,
       reuseExistingServer: false,
@@ -31,6 +42,10 @@ export default defineConfig({
         SESSION_SECRET: "e2e-session-secret-value-32chars",
         UPLOAD_DIR: "./data/e2e-uploads",
         COOKIE_SECURE: "false",
+        AUTHENTIK_ISSUER: "http://127.0.0.1:9020",
+        AUTHENTIK_CLIENT_ID: "family-capital-test",
+        AUTHENTIK_CLIENT_SECRET: "family-capital-test-secret",
+        AUTHENTIK_REDIRECT_URI: `http://127.0.0.1:${webPort}/api/v1/auth/callback`,
       },
     },
     {

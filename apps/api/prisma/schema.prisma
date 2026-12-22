@@ -72,13 +72,14 @@ enum TokenScope {
 }
 
 model User {
-  id           String     @id @default(uuid())
-  username     String     @unique
-  passwordHash String
-  createdAt    DateTime   @default(now())
-  sessions     Session[]
-  tokens       ApiToken[]
-  auditLogs    AuditLog[]
+  id               String     @id @default(uuid())
+  username         String     @unique
+  authentikSubject String?    @unique
+  passwordHash     String?
+  createdAt        DateTime   @default(now())
+  sessions         Session[]
+  tokens           ApiToken[]
+  auditLogs        AuditLog[]
 }
 
 model Session {

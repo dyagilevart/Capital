@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import Fastify from "fastify";
+import Fastify, { type FastifyReply } from "fastify";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
@@ -14,12 +14,11 @@ import {
   closeAccountSchema,
   eventSchema,
   familyMemberSchema,
-  loginSchema,
   operationCreateSchema,
   parseMinor,
   reconciliationSchema,
-  setupSchema,
 } from "@family-capital/shared";
+import * as oidc from "openid-client";
 import { prisma } from "./db.js";
 import { env } from "./env.js";
 import { HttpError } from "./http.js";
@@ -32,7 +31,8 @@ import {
   SESSION_COOKIE,
   setSessionCookie,
 } from "./auth.js";
-import { hashPassword, randomToken, sha256, verifyPassword } from "./crypto.js";
+import { randomToken, safeEqual, sha256, signPayload } from "./crypto.js";
+import { getOidcConfig, oidcConfigured } from "./oidc.js";
 import { accountBalanceMinor, balancesByAccount } from "./balances.js";
 import { confirmPlanned, createOperation, reverseOperation } from "./journal-service.js";
 import { accountDto, bankDto, memberDto, operationDto, reconciliationDto } from "./serialize.js";
@@ -91,42 +91,69 @@ export async function buildApp() {
   });
 
   app.get("/api/v1/auth/status", async (request) => {
-    const users = await prisma.user.count();
     return {
-      setupRequired: users === 0,
       authenticated: Boolean(request.auth),
       csrfToken: request.auth?.csrfToken ?? null,
+      oidcConfigured: oidcConfigured(),
+      loginPath: "/api/v1/auth/login",
     };
   });
 
-  app.post("/api/v1/auth/setup", async (request, reply) => {
-    const users = await prisma.user.count();
-    if (users > 0) throw new HttpError(409, "SETUP_DONE", "Первичная настройка уже выполнена");
-    const body = setupSchema.parse(request.body);
-    const user = await prisma.user.create({
-      data: { username: body.username, passwordHash: await hashPassword(body.password) },
-    });
-    const session = await createSession(user.id);
-    setSessionCookie(reply, session.token);
-    await audit(user.id, "setup", "user", user.id);
-    return { csrfToken: session.csrfToken, username: user.username };
-  });
-
-  app.post(
+  app.get(
     "/api/v1/auth/login",
-    { config: { rateLimit: { max: 10, timeWindow: "15 minutes" } } },
-    async (request, reply) => {
-      const body = loginSchema.parse(request.body);
-      const user = await prisma.user.findUnique({ where: { username: body.username } });
-      if (!user || !(await verifyPassword(user.passwordHash, body.password))) {
-        throw new HttpError(401, "BAD_CREDENTIALS", "Неверное имя или пароль");
+    { config: { rateLimit: { max: 20, timeWindow: "15 minutes" } } },
+    async (_request, reply) => {
+      if (!oidcConfigured()) {
+        return reply.redirect("/?authError=not-configured");
       }
+      const config = await getOidcConfig();
+      const codeVerifier = oidc.randomPKCECodeVerifier();
+      const codeChallenge = await oidc.calculatePKCECodeChallenge(codeVerifier);
+      const state = oidc.randomState();
+      const nonce = oidc.randomNonce();
+      const redirectTo = oidc.buildAuthorizationUrl(config, {
+        redirect_uri: env.authentikRedirectUri,
+        scope: "openid profile email",
+        code_challenge: codeChallenge,
+        code_challenge_method: "S256",
+        state,
+        nonce,
+      });
+      setOidcCookie(reply, { state, nonce, codeVerifier });
+      return reply.redirect(redirectTo.href);
+    },
+  );
+
+  app.get("/api/v1/auth/callback", async (request, reply) => {
+    const pending = readOidcCookie(request.cookies[OIDC_COOKIE]);
+    reply.clearCookie(OIDC_COOKIE, { path: "/api/v1/auth" });
+    if (!pending) return reply.redirect("/?authError=state");
+    try {
+      const config = await getOidcConfig();
+      const currentUrl = new URL(request.url, env.authentikRedirectUri);
+      const tokens = await oidc.authorizationCodeGrant(config, currentUrl, {
+        pkceCodeVerifier: pending.codeVerifier,
+        expectedState: pending.state,
+        expectedNonce: pending.nonce,
+      });
+      const claims = tokens.claims();
+      if (!claims?.sub || !tokens.access_token) {
+        return reply.redirect("/?authError=token");
+      }
+      const profile = await oidc.fetchUserInfo(config, tokens.access_token, claims.sub);
+      const user = await mapAuthentikUser({
+        subject: claims.sub,
+        username: stringClaim(profile.preferred_username) ?? stringClaim(claims.preferred_username) ?? claims.sub,
+      });
       const session = await createSession(user.id);
       setSessionCookie(reply, session.token);
       await audit(user.id, "login", "user", user.id);
-      return { csrfToken: session.csrfToken, username: user.username };
-    },
-  );
+      return reply.redirect("/");
+    } catch (error) {
+      requestLog(error);
+      return reply.redirect("/?authError=callback");
+    }
+  });
 
   app.post("/api/v1/auth/logout", async (request, reply) => {
     const auth = await requireWrite(request);
@@ -710,6 +737,80 @@ function accountPatchData(body: Partial<ReturnType<typeof accountSchema.parse>>)
   if (body.comment !== undefined) data.comment = body.comment;
   if (body.status !== undefined) data.status = body.status;
   return data;
+}
+
+const OIDC_COOKIE = "fc_oidc";
+
+interface OidcPending {
+  state: string;
+  nonce: string;
+  codeVerifier: string;
+}
+
+function setOidcCookie(reply: FastifyReply, pending: OidcPending): void {
+  const payload = Buffer.from(JSON.stringify({ ...pending, exp: Date.now() + 10 * 60_000 })).toString("base64url");
+  const value = `${payload}.${signPayload(payload, env.sessionSecret)}`;
+  reply.setCookie(OIDC_COOKIE, value, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: env.cookieSecure,
+    path: "/api/v1/auth",
+    maxAge: 600,
+  });
+}
+
+function readOidcCookie(raw: string | undefined): OidcPending | null {
+  if (!raw) return null;
+  const split = raw.lastIndexOf(".");
+  if (split < 1) return null;
+  const payload = raw.slice(0, split);
+  const signature = raw.slice(split + 1);
+  if (!safeEqual(signature, signPayload(payload, env.sessionSecret))) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as OidcPending & { exp?: number };
+    if (!parsed.state || !parsed.nonce || !parsed.codeVerifier || !parsed.exp || parsed.exp < Date.now()) return null;
+    return { state: parsed.state, nonce: parsed.nonce, codeVerifier: parsed.codeVerifier };
+  } catch {
+    return null;
+  }
+}
+
+function stringClaim(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+async function mapAuthentikUser(input: { subject: string; username: string }) {
+  const bySubject = await prisma.user.findUnique({ where: { authentikSubject: input.subject } });
+  if (bySubject) {
+    if (bySubject.username !== input.username) {
+      const taken = await prisma.user.findUnique({ where: { username: input.username } });
+      if (!taken) {
+        return prisma.user.update({ where: { id: bySubject.id }, data: { username: input.username } });
+      }
+    }
+    return bySubject;
+  }
+
+  const byUsername = await prisma.user.findUnique({ where: { username: input.username } });
+  if (byUsername && !byUsername.authentikSubject) {
+    return prisma.user.update({
+      where: { id: byUsername.id },
+      data: { authentikSubject: input.subject },
+    });
+  }
+
+  const users = await prisma.user.findMany({ take: 2 });
+  if (users.length === 1 && users[0] && !users[0].authentikSubject) {
+    return prisma.user.update({
+      where: { id: users[0].id },
+      data: { authentikSubject: input.subject, username: input.username },
+    });
+  }
+
+  const username = byUsername ? `${input.username}-${input.subject.slice(0, 8)}` : input.username;
+  return prisma.user.create({
+    data: { username, authentikSubject: input.subject },
+  });
 }
 
 function requestLog(error: unknown): void {

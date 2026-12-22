@@ -1,32 +1,29 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 
-const username = "admin";
-const password = "family-capital-e2e";
-
 async function choose(page: Page, testId: string, label: string) {
   await page.getByTestId(testId).click();
   await page.getByRole("option", { name: label }).click();
 }
 
+async function login(page: Page) {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Вход" })).toBeVisible();
+  await expect(page.getByLabel("Пароль")).toHaveCount(0);
+  await page.getByRole("button", { name: "Войти через Authentik" }).click();
+  await expect(page.getByRole("heading", { name: "Обзор" })).toBeVisible();
+}
+
 test.describe.configure({ mode: "serial" });
 
-test("setup and login open the overview", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Первичная настройка" })).toBeVisible();
-  await page.getByLabel("Имя пользователя").fill(username);
-  await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Создать доступ" }).click();
-  await expect(page.getByRole("heading", { name: "Обзор" })).toBeVisible();
+test("authentik login opens the overview", async ({ page }) => {
+  await login(page);
 
-  await page.getByRole("button", { name: "Выйти" }).count();
   await page.goto("/settings");
   await page.getByRole("button", { name: "Выйти" }).click();
   await expect(page.getByRole("heading", { name: "Вход" })).toBeVisible();
-  await page.getByLabel("Имя пользователя").fill(username);
-  await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Войти" }).click();
-  await page.getByRole("link", { name: "Обзор" }).click();
+  await expect(page.getByLabel("Имя пользователя")).toHaveCount(0);
+  await page.getByRole("button", { name: "Войти через Authentik" }).click();
   await expect(page.getByRole("heading", { name: "Обзор" })).toBeVisible();
 });
 
@@ -42,10 +39,7 @@ test("dashboard and banks show seeded capital", async ({ page }) => {
     stdio: "inherit",
   });
 
-  await page.goto("/");
-  await page.getByLabel("Имя пользователя").fill(username);
-  await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Войти" }).click();
+  await login(page);
   await expect(page.getByTestId("total-capital")).toContainText("2 960 000,00");
 
   await page.getByRole("link", { name: "Банки" }).click();
@@ -58,10 +52,7 @@ test("dashboard and banks show seeded capital", async ({ page }) => {
 });
 
 test("internal transfer does not change total capital", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Имя пользователя").fill(username);
-  await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Войти" }).click();
+  await login(page);
   const before = await page.getByTestId("total-capital").innerText();
 
   await page.getByRole("link", { name: "Операции" }).click();
@@ -76,10 +67,7 @@ test("internal transfer does not change total capital", async ({ page }) => {
 });
 
 test("reconciliation discrepancy is not applied silently", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Имя пользователя").fill(username);
-  await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Войти" }).click();
+  await login(page);
   await page.getByRole("link", { name: "Операции" }).click();
 
   await choose(page, "recon-account", "Наличные");
@@ -93,10 +81,7 @@ test("reconciliation discrepancy is not applied silently", async ({ page }) => {
 });
 
 test("calendar shows the deposit maturity", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Имя пользователя").fill(username);
-  await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Войти" }).click();
+  await login(page);
   await page.getByRole("link", { name: "Календарь" }).click();
   await page.getByRole("button", { name: "Год" }).click();
   await page.locator('input[type="date"]').fill("2027-02-01");
@@ -104,10 +89,7 @@ test("calendar shows the deposit maturity", async ({ page }) => {
 });
 
 test("AI context export offers copy and downloads", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Имя пользователя").fill(username);
-  await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Войти" }).click();
+  await login(page);
   await page.getByRole("link", { name: "AI-контекст" }).click();
   await expect(page.getByText("schemaVersion")).toBeVisible();
   await expect(page.locator("pre")).not.toContainText("password");
