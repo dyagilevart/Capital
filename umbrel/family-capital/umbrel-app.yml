@@ -1,0 +1,18 @@
+manifestVersion: 1
+id: family-capital
+name: Family Capital
+tagline: Учёт семейного капитала
+category: finance
+version: "0.1.0"
+port: 8080
+description: >-
+  Самостоятельно размещаемый учёт вкладов, накопительных счетов и страховых лимитов.
+  Данные остаются на устройстве.
+developer: Family Capital
+website: https://github.com/dyagilevart/Capital
+submitter: Family Capital
+submission: local
+repo: https://github.com/dyagilevart/Capital
+support: https://github.com/dyagilevart/Capital
+gallery: []
+releaseNotes: Stage 1 MVP

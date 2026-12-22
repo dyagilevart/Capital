@@ -1,0 +1,15 @@
+node_modules
+dist
+build
+coverage
+.env
+.env.local
+*.log
+.DS_Store
+data
+uploads
+playwright-report
+test-results
+apps/api/prisma/*.db
+.turbo
+*.tsbuildinfo
