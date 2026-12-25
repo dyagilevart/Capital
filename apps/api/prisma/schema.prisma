@@ -1,0 +1,265 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BankStatus {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+
+enum AccountType {
+  TERM_DEPOSIT
+  SAVINGS
+  CARD
+  CURRENT
+  CASH
+  BROKERAGE
+  BONDS
+  FX
+  OTHER
+}
+
+enum AccountStatus {
+  PLANNED
+  ACTIVE
+  ENDING_SOON
+  AWAITING_CONFIRMATION
+  CLOSED
+  ARCHIVED
+}
+
+enum OperationType {
+  EXTERNAL_INFLOW
+  EXTERNAL_OUTFLOW
+  INTERNAL_TRANSFER
+  INTEREST_PAYOUT
+  FEE
+  TAX
+  BALANCE_ADJUSTMENT
+  DEPOSIT_OPENING
+  DEPOSIT_CLOSING
+  OPENING_BALANCE
+}
+
+enum OperationStatus {
+  DRAFT
+  PLANNED
+  CONFIRMED
+  CANCELLED
+}
+
+enum EventType {
+  DEPOSIT_MATURITY
+  INTEREST_PAYOUT
+  BONUS_RATE_END
+  TOP_UP_WINDOW_END
+  PLANNED_DEPOSIT_OPENING
+  CARD_RECEIPT
+  BALANCE_CHECK
+  PLANNED_TRANSFER
+  USER
+}
+
+enum TokenScope {
+  READ
+  WRITE
+}
+
+model User {
+  id               String     @id @default(uuid())
+  username         String     @unique
+  authentikSubject String?    @unique
+  passwordHash     String?
+  createdAt        DateTime   @default(now())
+  sessions         Session[]
+  tokens           ApiToken[]
+  auditLogs        AuditLog[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  csrfToken String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ApiToken {
+  id        String     @id @default(uuid())
+  userId    String
+  name      String
+  tokenHash String     @unique
+  scope     TokenScope
+  createdAt DateTime   @default(now())
+  lastUsedAt DateTime?
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FamilyMember {
+  id        String    @id @default(uuid())
+  name      String
+  color     String
+  avatar    String?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  accounts  Account[]
+}
+
+model Bank {
+  id                   String     @id @default(uuid())
+  name                 String
+  logo                 String?
+  brandColor           String
+  insuranceLimitMinor  BigInt
+  legalEntityId        String
+  website              String?
+  comment              String?
+  status               BankStatus @default(ACTIVE)
+  createdAt            DateTime   @default(now())
+  accounts             Account[]
+  events               FinancialEvent[]
+}
+
+model Account {
+  id                       String        @id @default(uuid())
+  bankId                   String?
+  ownerId                  String
+  name                     String
+  type                     AccountType
+  currency                 String
+  lastBalanceConfirmedAt   DateTime?
+  openDate                 DateTime?     @db.Date
+  endDate                  DateTime?     @db.Date
+  nominalRateBps           Int?
+  effectiveYieldBps        Int?
+  interestAccrual          String?
+  interestPayoutFrequency  String?
+  nextPayoutDate           DateTime?     @db.Date
+  topUpAllowed             Boolean       @default(false)
+  topUpUntil               DateTime?     @db.Date
+  partialWithdrawalAllowed Boolean       @default(false)
+  earlyClosureTerms        String?
+  bonusRateConditions      String?
+  bonusRateEndsOn          DateTime?     @db.Date
+  autoRenewal              Boolean       @default(false)
+  accruedInterestMinor     BigInt        @default(0)
+  expectedIncomeMinor      BigInt        @default(0)
+  depositInsurance         Boolean       @default(true)
+  comment                  String?
+  status                   AccountStatus @default(ACTIVE)
+  createdAt                DateTime      @default(now())
+  bank                     Bank?         @relation(fields: [bankId], references: [id])
+  owner                    FamilyMember  @relation(fields: [ownerId], references: [id])
+  postings                 Posting[]
+  sourceEntries            JournalEntry[] @relation("SourceAccount")
+  destinationEntries       JournalEntry[] @relation("DestinationAccount")
+  reconciliations          Reconciliation[]
+  events                   FinancialEvent[]
+}
+
+model JournalEntry {
+  id                   String          @id @default(uuid())
+  type                 OperationType
+  sourceAccountId      String?
+  destinationAccountId String?
+  amountMinor          BigInt
+  currency             String
+  occurredOn           DateTime        @db.Date
+  createdAt            DateTime        @default(now())
+  status               OperationStatus
+  comment              String?
+  informationSource    String?
+  attachmentId         String?
+  idempotencyKey       String          @unique
+  reversalOfId         String?         @unique
+  reversedById         String?
+  sourceAccount        Account?        @relation("SourceAccount", fields: [sourceAccountId], references: [id])
+  destinationAccount   Account?        @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
+  attachment           Attachment?     @relation(fields: [attachmentId], references: [id])
+  reversalOf           JournalEntry?   @relation("Reversal", fields: [reversalOfId], references: [id])
+  reversedBy           JournalEntry?   @relation("Reversal")
+  postings             Posting[]
+  reconciliation       Reconciliation?
+}
+
+model Posting {
+  id             String       @id @default(uuid())
+  journalEntryId String
+  accountId      String
+  amountMinor    BigInt
+  currency       String
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id])
+  account        Account      @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@index([journalEntryId])
+}
+
+model Reconciliation {
+  id                   String        @id @default(uuid())
+  accountId            String
+  calculatedMinor      BigInt
+  actualMinor          BigInt
+  discrepancyMinor     BigInt
+  reason               String?
+  adjustmentEntryId    String?       @unique
+  createdAt            DateTime      @default(now())
+  account              Account       @relation(fields: [accountId], references: [id])
+  adjustmentEntry      JournalEntry? @relation(fields: [adjustmentEntryId], references: [id])
+}
+
+model FinancialEvent {
+  id        String    @id @default(uuid())
+  type      EventType
+  title     String
+  occursOn  DateTime  @db.Date
+  accountId String?
+  bankId    String?
+  comment   String?
+  origin    String    @default("USER")
+  createdAt DateTime  @default(now())
+  account   Account?  @relation(fields: [accountId], references: [id])
+  bank      Bank?     @relation(fields: [bankId], references: [id])
+}
+
+model BalanceSnapshot {
+  id          String   @id @default(uuid())
+  takenOn     DateTime @db.Date
+  payload     Json
+  createdAt   DateTime @default(now())
+}
+
+model Attachment {
+  id           String         @id @default(uuid())
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  sha256       String
+  storageKey   String         @unique
+  createdAt    DateTime       @default(now())
+  entries      JournalEntry[]
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+  user       User?    @relation(fields: [userId], references: [id])
+}
+
+model AppSetting {
+  key   String @id
+  value String
+}

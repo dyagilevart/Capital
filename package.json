@@ -1,0 +1,31 @@
+{
+  "name": "family-capital",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @family-capital/api --filter @family-capital/web dev",
+    "build": "pnpm --filter @family-capital/shared build && pnpm --filter @family-capital/api build && pnpm --filter @family-capital/web build",
+    "test": "pnpm --filter @family-capital/shared build && pnpm --filter @family-capital/shared test && pnpm --filter @family-capital/api test",
+    "test:e2e": "pnpm --filter @family-capital/web test:e2e",
+    "typecheck": "pnpm --filter @family-capital/shared build && pnpm --filter @family-capital/shared typecheck && pnpm --filter @family-capital/api typecheck && pnpm --filter @family-capital/web typecheck",
+    "lint": "pnpm --filter @family-capital/shared lint && pnpm --filter @family-capital/api lint && pnpm --filter @family-capital/web lint",
+    "seed:demo": "pnpm --filter @family-capital/api seed:demo"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "typescript-eslint": "^8.26.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "esbuild",
+      "prisma"
+    ]
+  }
+}
