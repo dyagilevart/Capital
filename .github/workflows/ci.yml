@@ -41,6 +41,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @family-capital/shared build
       - run: pnpm --filter @family-capital/api prisma:generate
       - run: pnpm --filter @family-capital/api prisma:migrate
       - run: pnpm test
