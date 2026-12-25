@@ -16,6 +16,11 @@ export const positiveMinorStringSchema = z
   .string()
   .regex(/^[1-9]\d*$/, "Сумма должна быть положительным целым числом минорных единиц");
 
+export const loginSchema = z.object({
+  username: z.string().trim().min(1).max(64),
+  password: z.string().min(1).max(200),
+});
+
 export const familyMemberSchema = z.object({
   name: z.string().trim().min(1).max(120),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),

@@ -148,7 +148,7 @@ balance(account) = SUM(posting.amountMinor)
 
 ## 8. Безопасность
 
-- Вход только через Authentik (Authorization Code + PKCE). Локальный пароль не принимается.
+- Публичный вход только через Authentik (Authorization Code + PKCE). Локальный пароль принимается только при явном `AUTH_DEV_LOGIN=true` для разработки.
 - Сессия в `HttpOnly` cookie, `SameSite=Lax`, `Secure` при HTTPS.
 - CSRF: для cookie-сессии изменяющие запросы требуют заголовок `X-CSRF-Token`, совпадающий с токеном сессии. Bearer-токены CSRF не используют.
 - Серверная валидация Zod на каждом входе.

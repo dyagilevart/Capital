@@ -35,6 +35,7 @@ interface AuthStatus {
   authenticated: boolean;
   csrfToken: string | null;
   oidcConfigured: boolean;
+  devLoginEnabled: boolean;
   loginPath: string;
 }
 
@@ -56,7 +57,12 @@ export function App() {
     return <div className="p-8">Не удалось связаться с сервером.</div>;
   }
   if (!auth.data?.authenticated) {
-    return <LoginPage oidcConfigured={Boolean(auth.data?.oidcConfigured)} />;
+    return (
+      <LoginPage
+        oidcConfigured={Boolean(auth.data?.oidcConfigured)}
+        devLoginEnabled={Boolean(auth.data?.devLoginEnabled)}
+      />
+    );
   }
 
   return (

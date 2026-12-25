@@ -46,6 +46,7 @@ export default defineConfig({
         AUTHENTIK_CLIENT_ID: "family-capital-test",
         AUTHENTIK_CLIENT_SECRET: "family-capital-test-secret",
         AUTHENTIK_REDIRECT_URI: `http://127.0.0.1:${webPort}/api/v1/auth/callback`,
+        AUTH_DEV_LOGIN: "false",
       },
     },
     {

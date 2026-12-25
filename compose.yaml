@@ -52,6 +52,7 @@ services:
       AUTHENTIK_REDIRECT_URI: ${AUTHENTIK_REDIRECT_URI:?set AUTHENTIK_REDIRECT_URI in Arcane .env}
       AUTHENTIK_TLS_INSECURE: ${AUTHENTIK_TLS_INSECURE:-false}
       AUTHENTIK_CA_FILE: ${AUTHENTIK_CA_FILE:-}
+      AUTH_DEV_LOGIN: "false"
     volumes:
       - family_capital_uploads:/data/uploads
     healthcheck:

@@ -11,7 +11,7 @@
    - `APP_FAMILY_CAPITAL_AUTHENTIK_CLIENT_ID`
    - `APP_FAMILY_CAPITAL_AUTHENTIK_CLIENT_SECRET`
    - `APP_FAMILY_CAPITAL_AUTHENTIK_REDIRECT_URI` — точный redirect URI, зарегистрированный в Authentik, например `http://umbrel.local:8080/api/v1/auth/callback`
-6. Откройте Family Capital и войдите через Authentik. Локальный пароль приложения не используется.
+6. Откройте Family Capital и войдите через Authentik. Локальный пароль приложения на Umbrel не используется: `AUTH_DEV_LOGIN` остаётся `false`.
 
 Данные хранятся в `${APP_DATA_DIR}/data`. Обновление приложения не должно удалять этот каталог.
 

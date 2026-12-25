@@ -26,6 +26,8 @@ API: http://localhost:3001
 
 Вход только через Authentik. Локальный пароль и первичная настройка пароля отключены. Демо-данные не загружаются сами.
 
+Для локальной разработки можно включить технический вход. В `.env` задайте `AUTH_DEV_LOGIN=true`, `AUTH_DEV_USERNAME` и `AUTH_DEV_PASSWORD`, затем перезапустите API. Пароль берите из окружения, не из репозитория. Пока флаг выключен или не задан, экран входа остаётся только с Authentik, а `POST /api/v1/auth/login` отвечает 404. Публичный сайт и Arcane этот флаг не включают.
+
 ## Authentik
 
 Публичный Authentik: `https://auth.dyagilev.moscow`.
@@ -51,6 +53,8 @@ JWKS: `https://auth.dyagilev.moscow/application/o/family-capital/jwks/`.
 Для Docker Compose: `http://localhost:8080/api/v1/auth/callback`.
 
 Секрет клиента храните только в окружении, не в репозитории.
+
+Технический вход `AUTH_DEV_LOGIN` предназначен только для локальной разработки. На `https://capital.dyagilev.moscow` он должен оставаться выключенным.
 
 ## Arcane (Umbrel)
 

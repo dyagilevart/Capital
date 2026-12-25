@@ -14,6 +14,7 @@ import {
   closeAccountSchema,
   eventSchema,
   familyMemberSchema,
+  loginSchema,
   operationCreateSchema,
   parseMinor,
   reconciliationSchema,
@@ -33,6 +34,7 @@ import {
 } from "./auth.js";
 import { randomToken, safeEqual, sha256, signPayload } from "./crypto.js";
 import { getOidcConfig, oidcConfigured } from "./oidc.js";
+import { devLoginEnabled, devLoginMatches } from "./dev-login.js";
 import { accountBalanceMinor, balancesByAccount } from "./balances.js";
 import { confirmPlanned, createOperation, reverseOperation } from "./journal-service.js";
 import { accountDto, bankDto, memberDto, operationDto, reconciliationDto } from "./serialize.js";
@@ -95,6 +97,7 @@ export async function buildApp() {
       authenticated: Boolean(request.auth),
       csrfToken: request.auth?.csrfToken ?? null,
       oidcConfigured: oidcConfigured(),
+      devLoginEnabled: devLoginEnabled(),
       loginPath: "/api/v1/auth/login",
     };
   });
@@ -121,6 +124,32 @@ export async function buildApp() {
       });
       setOidcCookie(reply, { state, nonce, codeVerifier });
       return reply.redirect(redirectTo.href);
+    },
+  );
+
+  app.post(
+    "/api/v1/auth/login",
+    { config: { rateLimit: { max: 10, timeWindow: "15 minutes" } } },
+    async (request, reply) => {
+      if (!devLoginEnabled()) {
+        return reply.status(404).send({
+          error: { code: "NOT_FOUND", message: "Вход по паролю недоступен" },
+        });
+      }
+      const body = loginSchema.parse(request.body);
+      if (!devLoginMatches(body.username, body.password)) {
+        throw new HttpError(401, "BAD_CREDENTIALS", "Неверное имя или пароль");
+      }
+      const username = process.env.AUTH_DEV_USERNAME?.trim() ?? body.username;
+      const user = await prisma.user.upsert({
+        where: { username },
+        update: {},
+        create: { username },
+      });
+      const session = await createSession(user.id);
+      setSessionCookie(reply, session.token);
+      await audit(user.id, "login", "user", user.id);
+      return { csrfToken: session.csrfToken, username: user.username };
     },
   );
 

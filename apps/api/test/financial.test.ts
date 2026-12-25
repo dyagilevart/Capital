@@ -15,6 +15,7 @@ process.env.AUTHENTIK_ISSUER = mockOidc.issuer;
 process.env.AUTHENTIK_CLIENT_ID = mockOidc.clientId;
 process.env.AUTHENTIK_CLIENT_SECRET = mockOidc.clientSecret;
 process.env.AUTHENTIK_REDIRECT_URI = "http://localhost:5173/api/v1/auth/callback";
+process.env.AUTH_DEV_LOGIN = "false";
 
 const { buildApp } = await import("../src/app.js");
 const { prisma } = await import("../src/db.js");

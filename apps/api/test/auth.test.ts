@@ -15,6 +15,9 @@ process.env.AUTHENTIK_ISSUER = mockOidc.issuer;
 process.env.AUTHENTIK_CLIENT_ID = mockOidc.clientId;
 process.env.AUTHENTIK_CLIENT_SECRET = mockOidc.clientSecret;
 process.env.AUTHENTIK_REDIRECT_URI = "http://localhost:5173/api/v1/auth/callback";
+process.env.AUTH_DEV_LOGIN = "false";
+delete process.env.AUTH_DEV_USERNAME;
+delete process.env.AUTH_DEV_PASSWORD;
 
 const { buildApp } = await import("../src/app.js");
 const { prisma } = await import("../src/db.js");
@@ -47,6 +50,9 @@ describe("authentik auth", () => {
   it("rejects unauthenticated API calls and removes password login", async () => {
     const members = await app.inject({ method: "GET", url: "/api/v1/members" });
     expect(members.statusCode).toBe(401);
+
+    const status = await app.inject({ method: "GET", url: "/api/v1/auth/status" });
+    expect(status.json()).toMatchObject({ authenticated: false, devLoginEnabled: false });
 
     const passwordLogin = await app.inject({
       method: "POST",
