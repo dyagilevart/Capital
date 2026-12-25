@@ -50,4 +50,6 @@ export const env = {
   authentikRedirectUri:
     process.env.AUTHENTIK_REDIRECT_URI ??
     `${process.env.WEB_ORIGIN ?? "http://localhost:5173"}/api/v1/auth/callback`,
+  authentikTlsInsecure: process.env.AUTHENTIK_TLS_INSECURE === "true",
+  authentikCaFile: process.env.AUTHENTIK_CA_FILE ?? "",
 };

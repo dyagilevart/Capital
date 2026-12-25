@@ -5,7 +5,7 @@
 1. Соберите образы API и веб из корня репозитория или укажите registry.
 2. Скопируйте каталог `umbrel/family-capital` в репозиторий приложений.
 3. Задайте `SESSION_SECRET` и пароль PostgreSQL в `docker-compose.yml` приложения.
-4. В Authentik создайте OAuth2/OpenID Provider и приложение. Страница `https://auth.dyagilev.moscow/if/user/#/library` — библиотека пользователя, а не OIDC issuer.
+4. В Authentik создайте OAuth2/OpenID Provider и приложение. Публичный issuer: `https://auth.dyagilev.moscow/application/o/<slug>/`.
 5. Задайте переменные приложения, без записи секрета в git:
    - `APP_FAMILY_CAPITAL_AUTHENTIK_ISSUER` — issuer провайдера, вида `https://auth.dyagilev.moscow/application/o/<slug>/`
    - `APP_FAMILY_CAPITAL_AUTHENTIK_CLIENT_ID`

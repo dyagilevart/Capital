@@ -16,4 +16,4 @@
 
 ## Последствия
 
-Без настроенных `AUTHENTIK_ISSUER`, client id, client secret и redirect URI войти нельзя. Секрет клиента хранится только в окружении.
+Без настроенных `AUTHENTIK_ISSUER`, client id, client secret и redirect URI войти нельзя. Секрет клиента хранится только в окружении. Публичный issuer: `https://auth.dyagilev.moscow/application/o/<slug>/`.

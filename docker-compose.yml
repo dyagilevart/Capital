@@ -37,6 +37,8 @@ services:
       AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID:-}
       AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET:-}
       AUTHENTIK_REDIRECT_URI: ${AUTHENTIK_REDIRECT_URI:-http://localhost:8080/api/v1/auth/callback}
+      AUTHENTIK_TLS_INSECURE: ${AUTHENTIK_TLS_INSECURE:-false}
+      AUTHENTIK_CA_FILE: ${AUTHENTIK_CA_FILE:-}
     volumes:
       - uploads:/data/uploads
     healthcheck:

@@ -1,0 +1,85 @@
+# Arcane on Umbrel. Git Sync from GitHub main:
+#   repo: https://github.com/dyagilevart/Capital.git
+#   branch: main
+#   compose path: compose.yaml
+#   Sync Files: on
+#   Auto Sync: on, interval 5 minutes
+#   Redeploy Policy: Always
+# Secrets stay in the Arcane project .env — see compose.arcane.env.example
+# env_file passes that .env into the containers. Do not commit it.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-capital}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in Arcane .env}
+      POSTGRES_DB: ${POSTGRES_DB:-family_capital}
+    volumes:
+      - family_capital_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: family-capital-api:arcane
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      API_PORT: 3001
+      WEB_ORIGIN: ${WEB_ORIGIN:?set WEB_ORIGIN in Arcane .env}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-capital}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-family_capital}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in Arcane .env}
+      UPLOAD_DIR: /data/uploads
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-168}
+      RECONCILIATION_STALE_DAYS: ${RECONCILIATION_STALE_DAYS:-14}
+      AUTHENTIK_ISSUER: ${AUTHENTIK_ISSUER:?set AUTHENTIK_ISSUER in Arcane .env}
+      AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID:?set AUTHENTIK_CLIENT_ID in Arcane .env}
+      AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET:?set AUTHENTIK_CLIENT_SECRET in Arcane .env}
+      AUTHENTIK_REDIRECT_URI: ${AUTHENTIK_REDIRECT_URI:?set AUTHENTIK_REDIRECT_URI in Arcane .env}
+      AUTHENTIK_TLS_INSECURE: ${AUTHENTIK_TLS_INSECURE:-false}
+      AUTHENTIK_CA_FILE: ${AUTHENTIK_CA_FILE:-}
+    volumes:
+      - family_capital_uploads:/data/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: family-capital-web:arcane
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_HOST_PORT:-8092}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  family_capital_pg:
+  family_capital_uploads:
